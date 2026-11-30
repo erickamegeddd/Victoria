@@ -200,12 +200,12 @@ const OutreachPage = () => {
       const data = await res.json();
       if (!Array.isArray(data)) return;
 
-      // Only ISOs that are 2+ days past their due date (same rule as auto-send)
+      // Every ISO past its due date (1+ day) shows here, matching the Overdue badge on Payments; auto-send keeps its own 2-day grace
       const todayD = dayjs().startOf("day");
       let overdue = data.map(p => {
         const due = p.notes?.match(/^EXP:(\d{4}-\d{2}-\d{2})\|/)?.[1];
         return { p, due, days_past_due: due ? todayD.diff(dayjs(due), "day") : null };
-      }).filter(x => x.due && x.days_past_due >= 2).map(({ p, due, days_past_due }) => {
+      }).filter(x => x.due && x.days_past_due >= 1).map(({ p, due, days_past_due }) => {
         return { ...p, due_date: due, days_past_due, iso_name: p.isos?.name, iso_email: p.isos?.email || "", iso_phone: (/PHONE:([^|]*)/.exec(p.isos?.notes || "") || [])[1]?.trim() || "", payment_status: "overdue" };
       }).sort((a, b) => (a.due_date || "").localeCompare(b.due_date || ""));
 
@@ -463,7 +463,7 @@ const OutreachPage = () => {
         <div>
           <h2 style={{ margin: 0 }}>Payment Outreach</h2>
           <p style={{ color: "#6f7280", margin: "4px 0 0", fontSize: 13 }}>
-            {records.length} overdue by 2+ days — add emails and send reminders
+            {records.length} overdue — add emails and send reminders
             {dismissed.length > 0 && <> · <a onClick={() => setShowDismissed(true)}>{dismissed.length} dismissed</a></>}
           </p>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5, marginTop: 6, background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 6, padding: "2px 10px", fontSize: 12, color: "#15803d", fontWeight: 600 }}>
