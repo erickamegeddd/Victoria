@@ -201,6 +201,27 @@ const OutreachPage = () => {
   const fetchOverdue = async () => {
     setLoading(true);
     try {
+      // Same source as the Payments page: every active ISO-month with residuals is tracked, so create any payment row that is missing
+      try {
+        const months = [0, 1, 2, 3].map(k => dayjs().subtract(k, "month").startOf("month").format("YYYY-MM-DD"));
+        const [isoR, resR, payR] = await Promise.all([
+          fetch(`${SUPABASE_URL}/rest/v1/isos?select=id,name&status=eq.active&limit=500`, { headers: sbHeaders }).then(r => r.json()),
+          fetch(`${SUPABASE_URL}/rest/v1/residuals?select=iso_id,report_month,paydiversenet&report_month=in.(${months.join(",")})&limit=10000`, { headers: sbHeaders }).then(r => r.json()),
+          fetch(`${SUPABASE_URL}/rest/v1/iso_payments?select=iso_id,report_month&report_month=in.(${months.join(",")})&limit=5000`, { headers: sbHeaders }).then(r => r.json()),
+        ]);
+        if (Array.isArray(isoR) && Array.isArray(resR) && Array.isArray(payR)) {
+          const names = {}; isoR.forEach(i => { names[i.id] = i.name; });
+          const have = new Set(payR.map(p => `${p.iso_id}|${p.report_month}`));
+          const tot = {};
+          resR.forEach(r => { const k = `${r.iso_id}|${r.report_month}`; tot[k] = (tot[k] || 0) + (r.paydiversenet || 0); });
+          const missing = Object.keys(tot).filter(k => tot[k] > 0.005 && !have.has(k)).map(k => {
+            const [iso_id, report_month] = k.split("|");
+            const exp = names[iso_id] && iso_id !== ME_FRESNO ? computeExpDate(names[iso_id], report_month) : null;
+            return exp ? { iso_id, report_month, notes: `EXP:${exp}|`, status: "pending" } : null;
+          }).filter(Boolean);
+          if (missing.length) await supabase.from("iso_payments").insert(missing);
+        }
+      } catch (_) { /* list still loads from existing rows */ }
       const res = await fetch(
         `${SUPABASE_URL}/rest/v1/iso_payments?select=id,iso_id,report_month,expected_amount,received_amount,notes,status,email_sent,email_sent_at,isos!inner(id,name,email,notes)&isos.status=eq.active&received_amount=is.null&order=report_month.asc&limit=300`,
         { headers: sbHeaders }
@@ -211,7 +232,7 @@ const OutreachPage = () => {
       // Every ISO past its due date (1+ day) shows here, matching the Overdue badge on Payments; auto-send keeps its own 2-day grace
       const todayD = dayjs().startOf("day");
       let overdue = data.map(p => {
-        const due = p.notes?.match(/^EXP:(\d{4}-\d{2}-\d{2})\|/)?.[1];
+        const due = parseExpDate(p.notes) || computeExpDate(p.isos?.name, p.report_month);
         return { p, due, days_past_due: due ? todayD.diff(dayjs(due), "day") : null };
       }).filter(x => x.due && x.days_past_due >= 1).map(({ p, due, days_past_due }) => {
         return { ...p, due_date: due, days_past_due, iso_name: p.isos?.name, iso_email: p.isos?.email || "", iso_phone: (/PHONE:([^|]*)/.exec(p.isos?.notes || "") || [])[1]?.trim() || "", payment_status: "overdue" };
@@ -254,7 +275,7 @@ const OutreachPage = () => {
       }
       // Zero / negative amounts owe nothing, so they never appear on Outreach
       fetchShortPaid();
-      const owed = enriched.filter(p => (p.computed_amount || 0) > 0.005);
+      const owed = enriched.filter(p => (p.computed_amount || 0) > 0.005 && !String(p.notes || "").includes("[No Report]"));
       setRecords(owed.filter(p => !String(p.notes || "").includes("[DISMISSED]")));
       setDismissed(owed.filter(p => String(p.notes || "").includes("[DISMISSED]")));
       try {
