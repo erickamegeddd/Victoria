@@ -20,7 +20,7 @@ function buildReminderHtml(body, amt) {
     .replace(/>/g, "&gt;")
     .replace(/\n/g, "<br>")
     .replace(`$${amt}`, `<strong>$${amt}</strong>`);
-  return `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.7;color:#333">
+  return `<div style="font-family:'Trebuchet MS',Trebuchet,sans-serif;font-size:14px;line-height:1.7;color:#333">
     <p style="margin:0 0 16px 0">${htmlBody}</p>
     ${SIGNATURE_HTML}
   </div>`;
