@@ -17,6 +17,7 @@ import dayjs from "dayjs";
 import client from "../utils/axios";
 import { useMutation, useQuery, useQueryClient } from "react-query";
 import MidsNotAddedModal from "./modals/MidsNotAddedModal";
+import { nowET } from "../utils/eastern";
 
 const { Search } = Input;
 
@@ -30,7 +31,7 @@ const FilesImportedComponent = () => {
     is_active: number;
   }>();
   const [date, setDate] = useState<string | string[]>(
-    dayjs().subtract(2, "months").format("YYYY-MM-01")
+    nowET().subtract(2, "months").format("YYYY-MM-01")
   );
 
   const onChange: DatePickerProps["onChange"] = (_, dateString) => {
@@ -218,7 +219,7 @@ const FilesImportedComponent = () => {
           <DatePicker
             onChange={onChange}
             picker="month"
-            defaultValue={dayjs().subtract(2, "months")}
+            defaultValue={nowET().subtract(2, "months")}
           />
         </Col>
       </Row>

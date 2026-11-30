@@ -17,9 +17,10 @@ import formatCurrency from "../../utils/formatCurrency";
 import { DownloadOutlined } from "@ant-design/icons";
 import * as XLSX from "xlsx";
 import { FilterValue, SorterResult } from "antd/es/table/interface";
+import { nowET } from "../../utils/eastern";
 
 const { RangePicker } = DatePicker;
-const currentYear = dayjs().year();
+const currentYear = nowET().year();
 const lastYear = currentYear - 1;
 
 interface AgentInsightsColumns {

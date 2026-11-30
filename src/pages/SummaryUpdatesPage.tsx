@@ -7,6 +7,7 @@ import { useLatestMonth } from "../utils/latestMonth";
 import { supabase } from "../utils/supabase";
 import { getUserFromLocalStorage } from "../utils/getUser";
 import { computeExpDate, parseExpDate } from "../utils/paymentDue";
+import { nowET, toET } from "../utils/eastern";
 const { Title, Text } = Typography;
 
 const STATUSES = ["Open", "In Progress", "Resolved"];
@@ -15,7 +16,7 @@ const fmt = (n) => "$" + Number(n || 0).toLocaleString("en-US", { minimumFractio
 
 const monthOptions = () => {
   const out = [];
-  let d = dayjs().startOf("month");
+  let d = nowET().startOf("month");
   const start = dayjs("2026-01-01");
   while (!d.isBefore(start)) { out.push({ value: d.format("YYYY-MM-01"), label: d.format("MMMM YYYY") }); d = d.subtract(1, "month"); }
   return out;
@@ -160,7 +161,7 @@ const SummaryUpdatesPage = () => {
       <Tooltip title="Close this item"><Button size="small" icon={<CheckOutlined />} /></Tooltip>
     </Popconfirm>
   );
-  const today = dayjs().format("YYYY-MM-DD");
+  const today = nowET().format("YYYY-MM-DD");
   const dueCell = (r, ignorePaid) => {
     if (!r.dueDate) return <Text type="secondary">--</Text>;
     const days = dayjs(r.dueDate).diff(dayjs(today), "day");
@@ -215,7 +216,7 @@ const SummaryUpdatesPage = () => {
       <div>
         <Tag color={STATUS_COLOR[r.latest.status] || "default"}>{r.latest.status}</Tag>
         <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", textAlign: "left" }}>{shownNote(r)}</div>
-        <div><Text type="secondary" style={{ fontSize: 11 }}>{dayjs(r.latest.created_at).format("MMM D, YYYY")}{r.latest.author ? " - " + r.latest.author : ""}</Text></div>
+        <div><Text type="secondary" style={{ fontSize: 11 }}>{toET(r.latest.created_at).format("MMM D, YYYY")}{r.latest.author ? " - " + r.latest.author : ""}</Text></div>
       </div>
     ) : <Text type="secondary">{editable ? "Click to add an update" : "--"}</Text>;
     return editable ? <div onClick={startEdit} style={{ cursor: "text", minHeight: 22, textAlign: "left" }} title="Click to edit">{body}</div> : body;
@@ -228,7 +229,7 @@ const SummaryUpdatesPage = () => {
         <div key={h.id} style={{ marginTop: 6 }}>
           <Tag color={STATUS_COLOR[h.status] || "default"}>{h.status}</Tag>
           <span style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{h.note}</span>
-          <Text type="secondary" style={{ fontSize: 11, marginLeft: 8 }}>{dayjs(h.created_at).format("MMM D, YYYY")}{h.author ? " - " + h.author : ""}</Text>
+          <Text type="secondary" style={{ fontSize: 11, marginLeft: 8 }}>{toET(h.created_at).format("MMM D, YYYY")}{h.author ? " - " + h.author : ""}</Text>
         </div>
       ))}
     </div>
@@ -302,7 +303,7 @@ const SummaryUpdatesPage = () => {
           <Button icon={<LeftOutlined />} size="small" onClick={() => setMonth(dayjs(month).subtract(1, "month").startOf("month").format("YYYY-MM-DD"))} />
           <DatePicker picker="month" value={dayjs(month)} onChange={d => d && setMonth(d.startOf("month").format("YYYY-MM-DD"))} format="MMMM YYYY" allowClear={false} style={{ width: 160 }} />
           <Button icon={<RightOutlined />} size="small" onClick={() => setMonth(dayjs(month).add(1, "month").startOf("month").format("YYYY-MM-DD"))} />
-          <Button size="small" onClick={() => setMonth(dayjs().startOf("month").format("YYYY-MM-01"))} style={{ color: "var(--primary-color)", fontSize: 12, fontWeight: 600 }}>Current Month</Button>
+          <Button size="small" onClick={() => setMonth(nowET().startOf("month").format("YYYY-MM-01"))} style={{ color: "var(--primary-color)", fontSize: 12, fontWeight: 600 }}>Current Month</Button>
         </Space>
       </div>
 

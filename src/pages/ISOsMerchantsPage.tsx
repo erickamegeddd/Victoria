@@ -5,6 +5,7 @@ import { EditOutlined } from "@ant-design/icons";
 import { supabase } from "../utils/supabase";
 import dayjs from "dayjs";
 import { AGENT_MAP } from "../../api/_agentMap.js";
+import { nowET } from "../utils/eastern";
 const { Title, Text } = Typography;
 
 const fetchAllPaginated = async (build) => {
@@ -125,7 +126,7 @@ const ISOsMerchantsPage = () => {
 
   // Entering a termination date on or before today switches the MID to inactive (can still be overridden).
   const onFormChange = (changed) => {
-    if (changed.termination_date && !changed.termination_date.isAfter(dayjs(), "day")) form.setFieldsValue({ active: false });
+    if (changed.termination_date && !changed.termination_date.isAfter(nowET(), "day")) form.setFieldsValue({ active: false });
   };
 
   const saveEdit = async () => {

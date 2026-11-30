@@ -12,6 +12,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { useQuery } from "react-query";
+import { nowET } from "../../utils/eastern";
 
 const { RangePicker } = DatePicker;
 const { Option } = Select;
@@ -27,7 +28,7 @@ const NegativeMIDsLineChart: React.FC<NegativeMIDsLineChartProps> = ({
   const [endDate, setEndDate] = useState<string>("");
   const [selectedMID, setSelectedMID] = useState<string>("");
 
-  const defaultEndDate = dayjs().subtract(2, "month").startOf("month");
+  const defaultEndDate = nowET().subtract(2, "month").startOf("month");
   const defaultStartDate = defaultEndDate.subtract(12, "month");
 
   const handleDateChange = (_: any, dateString: [string, string]) => {

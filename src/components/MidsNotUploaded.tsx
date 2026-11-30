@@ -16,6 +16,7 @@ import { useQuery } from "react-query";
 import client from "../utils/axios";
 import { Link } from "react-router-dom";
 import { MdArrowOutward } from "react-icons/md";
+import { nowET } from "../utils/eastern";
 
 const { RangePicker } = DatePicker;
 
@@ -48,8 +49,8 @@ const MidsNotUploaded = () => {
   const [selectedIso, setSelectedIso] = useState<string | undefined>();
   const [isFileDownloading, setIsFileDonwloading] = useState<boolean>(false);
 
-  const defaultEndDate = dayjs().subtract(2, "month").startOf("month");
-  const defaultStartDate = dayjs().subtract(2, "month").startOf("month");
+  const defaultEndDate = nowET().subtract(2, "month").startOf("month");
+  const defaultStartDate = nowET().subtract(2, "month").startOf("month");
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);

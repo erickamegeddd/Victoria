@@ -7,6 +7,7 @@ import dayjs from "dayjs";
 import { useLatestMonth } from "../utils/latestMonth";
 import { getIsoSource } from "../utils/isoSources";
 import { PAYMENT_DUE_RULES, computeExpDate, parseExpDate } from "../utils/paymentDue";
+import { nowET } from "../utils/eastern";
 const { Title, Text } = Typography;
 const { Option } = Select;
 const fmt = (n) => n != null ? `$${Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}` : '--';
@@ -269,7 +270,7 @@ const PaymentsPage = () => {
 
   const deletePayment=async()=>{if(!editingPayment)return;const{error}=await supabase.from('iso_payments').delete().eq('id',editingPayment.id);if(error){message.error('Could not delete payment: '+error.message);return;}await fetchPayments();setPaymentModal(false);};
 
-  const today=dayjs().format('YYYY-MM-DD');
+  const today=nowET().format('YYYY-MM-DD');
   const expectedByISO=getExpectedByISO();
   const totalExpected=expectedByISO.reduce((s,i)=>s+i.expected,0);
   const totalReceived=payments.reduce((s,p)=>s+(p.received_amount||0),0);
@@ -372,10 +373,10 @@ const PaymentsPage = () => {
 
       {/* Month navigator */}
       <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:20}}>
-        <Button icon={<LeftOutlined/>} size="small" onClick={()=>{const prev=dayjs(selectedMonth||dayjs().startOf('month')).subtract(1,'month').startOf('month').format('YYYY-MM-DD');setSelectedMonth(prev);}}/>
+        <Button icon={<LeftOutlined/>} size="small" onClick={()=>{const prev=dayjs(selectedMonth||nowET().startOf('month')).subtract(1,'month').startOf('month').format('YYYY-MM-DD');setSelectedMonth(prev);}}/>
         <DatePicker picker="month" value={selectedMonth?dayjs(selectedMonth):null} onChange={d=>setSelectedMonth(d?d.startOf('month').format('YYYY-MM-DD'):undefined)} format="MMMM YYYY" allowClear={false} style={{width:160}}/>
-        <Button icon={<RightOutlined/>} size="small" onClick={()=>{const next=dayjs(selectedMonth||dayjs().startOf('month')).add(1,'month').startOf('month').format('YYYY-MM-DD');setSelectedMonth(next);}}/>
-        <Button size="small" onClick={()=>setSelectedMonth(dayjs().startOf('month').format('YYYY-MM-01'))} style={{color:'var(--primary-color)',fontSize:12,fontWeight:600}}>Current Month</Button>
+        <Button icon={<RightOutlined/>} size="small" onClick={()=>{const next=dayjs(selectedMonth||nowET().startOf('month')).add(1,'month').startOf('month').format('YYYY-MM-DD');setSelectedMonth(next);}}/>
+        <Button size="small" onClick={()=>setSelectedMonth(nowET().startOf('month').format('YYYY-MM-01'))} style={{color:'var(--primary-color)',fontSize:12,fontWeight:600}}>Current Month</Button>
         {selectedMonth&&<Text style={{color:'var(--muted-color)',fontSize:12}}>Showing <strong>{dayjs(selectedMonth).format('MMMM YYYY')}</strong></Text>}
       </div>
 

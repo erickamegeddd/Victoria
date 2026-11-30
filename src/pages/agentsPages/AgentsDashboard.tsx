@@ -12,6 +12,7 @@ import formatCurrency from "../../utils/formatCurrency";
 import { useLatestMonth } from "../../utils/latestMonth";
 import { agentColumns } from "../../components/modals/ModalComponentColumns";
 import { AgentsTrendRibbons } from "../../components/tables/AgentsTrendTable";
+import { nowET } from "../../utils/eastern";
 
 
 const AgentsDashboard = () => {
@@ -111,7 +112,7 @@ const AgentsDashboard = () => {
               {dayjs(date as string).format("MMMM YYYY")}
             </span>
             <Button icon={<RightOutlined />} onClick={() => setDate(dayjs(date as string).add(1, "month").format("YYYY-MM-01"))} />
-            <Button onClick={() => setDate(dayjs().startOf("month").format("YYYY-MM-01"))} size="middle">Current Month</Button>
+            <Button onClick={() => setDate(nowET().startOf("month").format("YYYY-MM-01"))} size="middle">Current Month</Button>
           </div>
         </Col>
       </Row>

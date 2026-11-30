@@ -4,10 +4,11 @@ import { Col, Row, DatePicker, Select, Button, message } from "antd";
 import dayjs from "dayjs";
 import client from "../../utils/axios";
 import { useMutation, useQuery } from "react-query";
+import { nowET } from "../../utils/eastern";
 
 const DeleteIsoPage = () => {
   const [date, setDate] = useState<string | string[]>(
-    dayjs().subtract(2, "months").format("YYYY-MM-01")
+    nowET().subtract(2, "months").format("YYYY-MM-01")
   );
   const [selectedIso, setSelectedIso] = useState<string>("");
 
@@ -42,7 +43,7 @@ const DeleteIsoPage = () => {
         setSelectedIso("");
         message.success("ISO deleted successfully");
         setSelectedIso("");
-        setDate(dayjs().subtract(2, "months").format("YYYY-MM-01"));
+        setDate(nowET().subtract(2, "months").format("YYYY-MM-01"));
       },
       onError: (error: any) => {
         if (error?.response?.data?.message) {
@@ -66,7 +67,7 @@ const DeleteIsoPage = () => {
             size="large"
             onChange={onChange}
             picker="month"
-            defaultValue={dayjs().subtract(2, "months")}
+            defaultValue={nowET().subtract(2, "months")}
           />
         </Col>
         <Col xs={24} sm={24} md={12} lg={12}>

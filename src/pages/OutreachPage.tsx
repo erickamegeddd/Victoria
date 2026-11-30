@@ -6,6 +6,7 @@ import dayjs from "dayjs";
 import { computeExpDate, parseExpDate } from "../utils/paymentDue";
 import { supabase } from "../utils/supabase";
 import { getUserFromLocalStorage } from "../utils/getUser";
+import { nowET, toET } from "../utils/eastern";
 
 const fmtMoney = (v) => "$" + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ME_FRESNO = "ebabea6f-2ab6-460d-a47e-362fb9e7d15a";
@@ -203,7 +204,7 @@ const OutreachPage = () => {
     try {
       // Same source as the Payments page: every active ISO-month with residuals is tracked, so create any payment row that is missing
       try {
-        const months = [0, 1, 2, 3].map(k => dayjs().subtract(k, "month").startOf("month").format("YYYY-MM-DD"));
+        const months = [0, 1, 2, 3].map(k => nowET().subtract(k, "month").startOf("month").format("YYYY-MM-DD"));
         const [isoR, resR, payR] = await Promise.all([
           fetch(`${SUPABASE_URL}/rest/v1/isos?select=id,name&status=eq.active&limit=500`, { headers: sbHeaders }).then(r => r.json()),
           fetch(`${SUPABASE_URL}/rest/v1/residuals?select=iso_id,report_month,paydiversenet&report_month=in.(${months.join(",")})&limit=10000`, { headers: sbHeaders }).then(r => r.json()),
@@ -230,7 +231,7 @@ const OutreachPage = () => {
       if (!Array.isArray(data)) return;
 
       // Every ISO past its due date (1+ day) shows here, matching the Overdue badge on Payments; auto-send keeps its own 2-day grace
-      const todayD = dayjs().startOf("day");
+      const todayD = nowET().startOf("day");
       let overdue = data.map(p => {
         const due = parseExpDate(p.notes) || computeExpDate(p.isos?.name, p.report_month);
         return { p, due, days_past_due: due ? todayD.diff(dayjs(due), "day") : null };
@@ -577,7 +578,7 @@ const OutreachPage = () => {
               const body = r.latest ? (
                 <div>
                   <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{r.latest.note}</div>
-                  <div style={{ color: "#9ca3af", fontSize: 11 }}>{dayjs(r.latest.created_at).format("MMM D, YYYY")}{r.latest.author ? " - " + r.latest.author : ""}</div>
+                  <div style={{ color: "#9ca3af", fontSize: 11 }}>{toET(r.latest.created_at).format("MMM D, YYYY")}{r.latest.author ? " - " + r.latest.author : ""}</div>
                 </div>
               ) : <span style={{ color: "#9ca3af" }}>{canEditShort ? "Click to add a note" : "--"}</span>;
               return canEditShort ? <div onClick={() => { setInlineKey(r.key); setInlineText(r.latest?.note || ""); }} style={{ cursor: "text", minHeight: 22 }} title="Click to edit">{body}</div> : body;
@@ -676,7 +677,7 @@ const OutreachPage = () => {
             size="small"
             pagination={false}
             columns={[
-              {title:"Sent At",dataIndex:"sent_at",width:200,render:(v)=>dayjs(v).format("MMM D, YYYY h:mm A")},
+              {title:"Sent At",dataIndex:"sent_at",width:200,render:(v)=>toET(v).format("MMM D, YYYY h:mm A")},
               {title:"Sent To",dataIndex:"to_email",width:240,render:(v)=><span style={{fontSize:12}}>{v}</span>},
               {title:"Sent From",dataIndex:"from_email",width:240,render:(v)=><span style={{fontSize:12,color:"#6b7280"}}>{v}</span>},
             ]}

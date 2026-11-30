@@ -13,6 +13,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { getUserFromLocalStorage } from "../../utils/getUser";
+import { nowET } from "../../utils/eastern";
 
 const { RangePicker } = DatePicker;
 
@@ -21,7 +22,7 @@ const AgentMonthlyLineChart = () => {
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
 
-  const defaultEndDate = dayjs().subtract(2, "month").startOf("month");
+  const defaultEndDate = nowET().subtract(2, "month").startOf("month");
   const defaultStartDate = defaultEndDate.subtract(12, "month");
 
   const handleDateChange = (_: any, dateString: [string, string]) => {

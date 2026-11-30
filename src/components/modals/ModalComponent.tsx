@@ -29,6 +29,7 @@ import * as XLSX from "xlsx";
 import dayjs from "dayjs";
 import { FilterValue, SorterResult } from "antd/es/table/interface";
 import formatCurrency from "../../utils/formatCurrency";
+import { toET } from "../../utils/eastern";
 
 interface ModalComponentProps {
   isOpen: boolean;
@@ -54,7 +55,7 @@ const ADJ_HISTORY_COLUMNS: any[] = [
   { key: "adjusted_value", title: "Adjusted", dataIndex: "adjusted_value", width: "130px", render: formatCurrency },
   { key: "notes", title: "Notes", dataIndex: "notes", ellipsis: true },
   { key: "created_at", title: "Date Changed", dataIndex: "created_at", width: "180px",
-    render: (v: string) => dayjs(v).format("MMM DD, YYYY HH:mm") },
+    render: (v: string) => toET(v).format("MMM DD, YYYY HH:mm") },
 ];
 
 const ModalComponent: React.FC<ModalComponentProps> = ({

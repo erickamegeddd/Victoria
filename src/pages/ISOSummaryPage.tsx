@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Card, Table, Typography, Select, Space, Tooltip, Spin, Tabs, Segmented, DatePicker } from "antd";
 import dayjs from "dayjs";
 import { supabase } from "../utils/supabase";
+import { nowET } from "../utils/eastern";
 
 const { Title, Text } = Typography;
 
@@ -14,11 +15,11 @@ const money = (n) => `$${Number(n).toLocaleString("en-US", { minimumFractionDigi
 const MERGE_LABEL = "MerchantE (Synovous + Fresno)";
 
 const ISOSummaryPage = () => {
-  const currentYear = dayjs().year();
+  const currentYear = nowET().year();
   const [year, setYear] = useState(Math.max(currentYear, FIRST_YEAR));
   // "calendar" = Jan-Dec of the chosen year; "trailing" = the 12 months ending at endMonth (default: two months back)
   const [view, setView] = useState("calendar");
-  const [endMonth, setEndMonth] = useState(dayjs().subtract(2, "month").startOf("month").format("YYYY-MM-01"));
+  const [endMonth, setEndMonth] = useState(nowET().subtract(2, "month").startOf("month").format("YYYY-MM-01"));
   const trailing = view === "trailing";
   const windowKeys = MONTHS.map((_, i) => trailing ? dayjs(endMonth).subtract(11 - i, "month").format("YYYY-MM") : `${year}-${String(i + 1).padStart(2, "0")}`);
   const labels = trailing ? windowKeys.map(k => dayjs(k + "-01").format("MMM YY")) : MONTHS;
