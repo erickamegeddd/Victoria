@@ -10,6 +10,7 @@ import AgentMidsSummaryTable from "../components/tables/AgentMidsSummaryTable";
 import RevenuePerAgentTable from "../components/tables/RevenuePerAgentTable";
 import agentClient from "../utils/agentAxios";
 import formatCurrency from "../utils/formatCurrency";
+import { nowET } from "../utils/eastern";
 
 const FIELD_LABELS: Record<string, string> = {
   paydiverse_residual: "PayDiverse Residual",
@@ -94,7 +95,7 @@ const AgentsPage = () => {
           style={{ width: 170 }}
         />
         <Button icon={<RightOutlined />} onClick={() => go(1)} />
-        <Button onClick={() => setDate(dayjs().startOf("month").format("YYYY-MM-01"))} size="middle">Current Month</Button>
+        <Button onClick={() => setDate(nowET().startOf("month").format("YYYY-MM-01"))} size="middle">Current Month</Button>
       </div>
 
       <AgentsCardsComponent date={date} />

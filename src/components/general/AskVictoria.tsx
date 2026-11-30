@@ -4,6 +4,7 @@ import { Drawer, Typography, Spin, Input, Button, Tag } from "antd";
 import { MessageOutlined, SendOutlined, ArrowLeftOutlined, CloseOutlined } from "@ant-design/icons";
 import { supabase } from "../../utils/supabase";
 import dayjs from "dayjs";
+import { nowET } from "../../utils/eastern";
 const { Text, Title } = Typography;
 const { TextArea } = Input;
 
@@ -49,7 +50,7 @@ async function fetchData(category, customQ, messages = []) {
 
   if (category === "payments") {
     const payments = await sbGet("iso_payments?select=iso_id,report_month,expected_amount,received_amount,notes,status,isos!inner(name)&isos.status=eq.active&order=report_month.desc&limit=200");
-    const today = dayjs().format("YYYY-MM-DD");
+    const today = nowET().format("YYYY-MM-DD");
     let pending = 0, paid = 0, overdue = 0, shortPaid = 0;
     let totalExpected = 0, totalReceived = 0;
     const overdueList = [];
@@ -103,7 +104,7 @@ async function fetchData(category, customQ, messages = []) {
 
   if (category === "overdue") {
     const payments = await sbGet("iso_payments?select=iso_id,report_month,expected_amount,received_amount,notes,isos!inner(name)&isos.status=eq.active&is.received_amount=null&limit=200");
-    const today = dayjs().format("YYYY-MM-DD");
+    const today = nowET().format("YYYY-MM-DD");
     const overdue = payments.filter(p => {
       const exp = p.notes?.match(/^EXP:(\d{4}-\d{2}-\d{2})\|/)?.[1];
       return exp && exp < today;
@@ -150,7 +151,7 @@ const AskVictoria = ({ open, onClose }) => {
   const handleCategory = async (cat) => {
     setSelectedCat(cat);
     if (cat.key === "custom") { setStep("custom"); return; }
-    const now = new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+    const now = new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",timeZone:"America/New_York"});
     setMessages(prev => [...prev, { role:"user", text: cat.label, time: now }]);
     setStep("loading");
     try {
@@ -172,7 +173,7 @@ const AskVictoria = ({ open, onClose }) => {
   const handleCustomSubmit = async () => {
     if (!customQ.trim()) return;
     const q = customQ;
-    const now = new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+    const now = new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",timeZone:"America/New_York"});
     setMessages(prev => [...prev, { role:"user", text: q, time: now }]);
     setStep("loading");
     setCustomQ("");

@@ -5,6 +5,7 @@ import { PlusOutlined, ToolOutlined, PictureOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { supabase } from "../utils/supabase";
 import { getUserFromLocalStorage } from "../utils/getUser";
+import { toET } from "../utils/eastern";
 const { Title, Text, Paragraph } = Typography;
 
 const PAGES = ["Overview", "Summary / Updates", "ISO Residual Summary", "Revenue/MID", "Payments", "Insights", "Outreach", "Industry", "Users", "Adjustments", "Agents Data", "Logs", "Bank Mappings", "Ask Victoria", "Other"];
@@ -107,7 +108,7 @@ const TicketsPage = () => {
     { title: "Priority", dataIndex: "priority", width: 100, render: v => <Tag color={PRIORITY_COLOR[v]}>{v}</Tag> },
     { title: "Status", dataIndex: "status", width: 120, render: v => <Tag color={STATUS_COLOR[v]}>{v}</Tag> },
     { title: "Submitted by", dataIndex: "submitted_by", width: 150 },
-    { title: "Created", dataIndex: "created_at", width: 120, render: v => dayjs(v).format("MMM D, YYYY"), sorter: (a, b) => a.created_at.localeCompare(b.created_at), defaultSortOrder: "descend" },
+    { title: "Created", dataIndex: "created_at", width: 120, render: v => toET(v).format("MMM D, YYYY"), sorter: (a, b) => a.created_at.localeCompare(b.created_at), defaultSortOrder: "descend" },
   ];
 
   return (
@@ -197,7 +198,7 @@ const TicketsPage = () => {
               <Tag color={PRIORITY_COLOR[detail.priority]}>{detail.priority}</Tag>
               <Tag color={STATUS_COLOR[detail.status]}>{detail.status}</Tag>
             </Space>
-            <Text type="secondary">Submitted by {detail.submitted_by} on {dayjs(detail.created_at).format("MMM D, YYYY h:mm A")}</Text>
+            <Text type="secondary">Submitted by {detail.submitted_by} on {toET(detail.created_at).format("MMM D, YYYY h:mm A")}</Text>
             <Paragraph style={{ whiteSpace: "pre-wrap", background: "#f9fafb", padding: 12, borderRadius: 8 }}>{detail.description}</Paragraph>
             {Array.isArray(detail.attachments) && detail.attachments.length > 0 && (
               <Image.PreviewGroup>

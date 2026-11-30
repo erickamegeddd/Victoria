@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Card, Table, Typography, Select, Space, Tooltip, Spin } from "antd";
 import dayjs from "dayjs";
 import agentClient from "../../utils/agentAxios";
+import { nowET } from "../../utils/eastern";
 
 const { Text } = Typography;
 
@@ -12,10 +13,10 @@ const money = (n) => `$${Number(n).toLocaleString("en-US", { minimumFractionDigi
 
 export const AgentsTrendTable = ({ hideTotal = false, mode = "calendar", endMonth }: { hideTotal?: boolean; mode?: "calendar" | "trailing"; endMonth?: string }) => {
   const trailing = mode === "trailing";
-  const currentYear = dayjs().year();
+  const currentYear = nowET().year();
   const [year, setYear] = useState(Math.max(currentYear, FIRST_YEAR));
   // the 12 month columns: Jan-Dec of the chosen year, or the 12 months ending at endMonth
-  const end = dayjs(endMonth || dayjs().subtract(2, "month").startOf("month").format("YYYY-MM-01")).startOf("month");
+  const end = dayjs(endMonth || nowET().subtract(2, "month").startOf("month").format("YYYY-MM-01")).startOf("month");
   const monthDates = trailing
     ? MONTHS.map((_, i) => end.subtract(11 - i, "month").format("YYYY-MM-01"))
     : MONTHS.map((_, m) => `${year}-${String(m + 1).padStart(2, "0")}-01`);
@@ -134,7 +135,7 @@ export const AgentsTrendRibbons = ({ hideTotal = false, endMonth }: { hideTotal?
     <AgentsTrendTable hideTotal={hideTotal} mode="calendar" />
     <div style={{ fontSize: 15, fontWeight: 700, margin: "24px 0 8px" }}>Trailing 12 Months</div>
     {/* fixed window: always the 12 months ending at the current month, never the month picker */}
-    <AgentsTrendTable hideTotal={hideTotal} mode="trailing" endMonth={dayjs().startOf("month").format("YYYY-MM-01")} />
+    <AgentsTrendTable hideTotal={hideTotal} mode="trailing" endMonth={nowET().startOf("month").format("YYYY-MM-01")} />
   </>
 );
 

@@ -142,7 +142,7 @@ export default async function handler(req, res) {
   const GROQ_KEY = process.env.GROQ_API_KEY;
   if (!GROQ_KEY) return res.status(500).json({ error: "GROQ_API_KEY not configured" });
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()); // Eastern calendar date (YYYY-MM-DD)
   const qLow = question.toLowerCase();
   const fullCtx = [...history.slice(-3).map(m => m.content || ""), question].join(" ").toLowerCase();
 

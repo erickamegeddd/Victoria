@@ -13,6 +13,7 @@ import { handleLogout } from "../../utils/logout";
 import ResetPasswordModal from "../modals/ResetPasswordModal";
 import ResetPassWordIcon from "../ui/ResetPasswordIcon";
 import dayjs from "dayjs";
+import { nowET } from "../../utils/eastern";
 
 const parseExpDate = (notes) => { if (!notes) return null; const m = notes.match(/^EXP:(\d{4}-\d{2}-\d{2})\|/); return m ? m[1] : null; };
 
@@ -65,7 +66,7 @@ const HeaderComponent = () => {
   const fetchOverdue = async () => {
     const { data } = await supabase.from("iso_payments").select("*, isos!inner(name)").eq("isos.status","active").is("received_amount", null);
     if (!data) return;
-    const today = dayjs().format("YYYY-MM-DD");
+    const today = nowET().format("YYYY-MM-DD");
     const overdue = data
       .filter(p => { const exp = parseExpDate(p.notes); return exp && exp < today; })
       .map(p => ({ id: p.id, isoName: p.isos?.name || "Unknown ISO", iso_id: p.iso_id, month: p.report_month, expDate: parseExpDate(p.notes), computedAmount: 0 }))

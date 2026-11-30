@@ -100,7 +100,8 @@ const DUE_DAYS = {"Group ISO":0,"AltoPay":30,"Authorize.Net":5,"Expitrans":31,"P
 // page and auto-reminders never see it as overdue. Creates the missing ones for the last 4 report months.
 async function ensurePendingPayments(sbH) {
   const ME_FRESNO = "ebabea6f-2ab6-460d-a47e-362fb9e7d15a"; // merged under Synovous
-  const now = new Date();
+  const etToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()); // Eastern calendar date
+  const now = new Date(etToday + "T00:00:00Z");
   const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 4, 1)).toISOString().slice(0, 10);
   const get = async (p) => { const r = await fetch(`${SUPABASE_URL}/rest/v1/${p}`, { headers: sbH }); const j = await r.json(); return Array.isArray(j) ? j : []; };
   const [isos, pays, res] = await Promise.all([
@@ -164,7 +165,7 @@ async function handleCron(req, res) {
   } catch (_) { /* table not yet created — treat as enabled */ }
 
   // Cutoff = today minus 2 days
-  const cutoff = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const cutoff = new Date(new Date(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()).slice(0, 10) + "T00:00:00Z").getTime() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10); // Eastern today minus 2 days
 
   // Fetch Sep 2026+ payments with no received amount
   const pr = await fetch(
