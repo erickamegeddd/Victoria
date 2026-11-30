@@ -22,9 +22,23 @@ const RequireAuth = ({ children }) => {
       if (!error) { const { data: s } = await supabase.auth.getSession(); if (s?.session?.access_token) localStorage.setItem("token", s.session.access_token); return; }
       if (error.status === 401 || error.status === 403 || /session|jwt|not found/i.test(error.message || "")) {
         // The 1h access token may simply have expired (e.g. tab asleep) - try to renew it before signing out
-        const { data: r, error: rErr } = await supabase.auth.refreshSession();
-        if (r?.session?.access_token) { localStorage.setItem("token", r.session.access_token); return; }
-        if (rErr && (rErr.status === 400 || rErr.status === 401 || rErr.status === 403 || /refresh|session|jwt/i.test(rErr.message || ""))) handleLogout(navigate, `renewal failed (${rErr.status || "?"} ${rErr.message || ""}); check was ${error.status || "?"} ${error.message || ""}`);
+        // Several open tabs renew at the same time and share one rotating refresh token, so a failed renewal is often just a lost race: wait, re-read the session another tab saved, and only sign out if that is also dead
+        const tryRenew = async () => {
+          const { data: s0 } = await supabase.auth.getSession();
+          if (s0?.session?.access_token && (s0.session.expires_at || 0) * 1000 > Date.now() + 60000) return { ok: true, tok: s0.session.access_token };
+          const { data: r, error: rErr } = await supabase.auth.refreshSession();
+          if (r?.session?.access_token) return { ok: true, tok: r.session.access_token };
+          return { ok: false, rErr };
+        };
+        const run = () => (navigator.locks ? navigator.locks.request("victoria-token-renew", tryRenew) : tryRenew());
+        let res = await run();
+        for (let i = 0; i < 3 && !res.ok; i++) {
+          await new Promise(rs => setTimeout(rs, 1500 + Math.random() * 1500));
+          res = await run();
+        }
+        if (res.ok) { localStorage.setItem("token", res.tok); return; }
+        const rErr = res.rErr;
+        if (rErr && (rErr.status === 400 || rErr.status === 401 || rErr.status === 403 || /refresh|session|jwt/i.test(rErr.message || ""))) handleLogout(navigate, `renewal failed after retries (${rErr.status || "?"} ${rErr.message || ""}); check was ${error.status || "?"} ${error.message || ""}`);
       }
     };
     // Keep the stored API token in step with Supabase's silent refreshes so the session never lapses while the 12h idle rule is the only limit
