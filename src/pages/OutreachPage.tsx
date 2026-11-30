@@ -79,6 +79,14 @@ const OutreachPage = () => {
 
   useEffect(() => { fetchOverdue(); fetchAutoSendState(); }, []);
 
+  // Keep the list current: refetch when the tab regains focus and every 5 minutes
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === "visible") fetchOverdue(); };
+    const t = setInterval(refresh, 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", refresh); };
+  }, []);
+
   const fetchAutoSendState = async () => {
     try {
       const res = await fetch("/api/auto-send-toggle");
