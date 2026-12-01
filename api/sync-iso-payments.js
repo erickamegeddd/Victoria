@@ -17,7 +17,7 @@ const PAYMENT_DUE_RULES = {
   "Fraud Deflect":24,"The HiRisk Processor":27,"HiRisk":27,
   "Cardworks":25,"Celero":25,"Celero (Finical)":25,"SignaPay":25,
   "Payliance":29,"Taluspay":28,"NMI":29,
-  "Coastal Pay":30,"First Direct Financial":30,"Merchant Industry":30,"Netevia":30,"Payment Cloud":30,"Seamless Chex":30,
+  "Coastal Pay":30,"First Direct Financial":30,"Merchant Industry":30,"Netevia":30,"Kurv (Payment Cloud)":30,"Seamless Chex":30,
   "RAC":35,"Card Insight":35,"E-Fitness Today":45,"Midmetrics":16,"MidMetrics":16,"Revitpay":40,"Seamless Chex Paynote":30,"Approvely":46,"USAG":45
 };
 
