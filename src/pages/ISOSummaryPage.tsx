@@ -38,7 +38,7 @@ const ISOSummaryPage = () => {
   for (let y = FIRST_YEAR; y <= Math.max(currentYear, FIRST_YEAR) + 3; y++) yearOptions.push({ value: y, label: String(y) });
 
   useEffect(() => {
-    supabase.from("isos").select("id,name").eq("status","active").order("name").then(({ data }) => {
+    supabase.from("isos").select("id,name,status").order("name").then(({ data }) => {
       if (!data) return;
       const f = data.find(i => i.name === "MerchantE Fresno"), s = data.find(i => i.name === "MerchantE Synovous");
       if (f && s) {
@@ -56,8 +56,7 @@ const ISOSummaryPage = () => {
       while (true) {
         const { data: batch, error } = await supabase
           .from("residuals")
-          .select("iso_id,report_month,paydiversenet,isos!inner(status)")
-          .eq("isos.status","active")
+          .select("iso_id,report_month,paydiversenet")
           .gte("report_month", startDate)
           .lte("report_month", endDate)
           .range(from, from + 999);
@@ -95,7 +94,7 @@ const ISOSummaryPage = () => {
         const months = (byIso[i.id] || Array(12).fill(null)).map((v, m) => (v == null ? (noReportAt[i.id] && noReportAt[i.id][m] ? 0 : null) : Math.round(v * 100) / 100));
         const have = months.filter(v => v != null);
         const total = Math.round(have.reduce((s, v) => s + v, 0) * 100) / 100;
-        const row = { key: i.id, name: i.name, months, total };
+        const row = { key: i.id, name: i.name, months, total, inactive: i.status !== "active" };
         if (merge && i.id === merge.to) {
           // collapsible detail: what each MerchantE ISO contributes
           row.children = [[merge.to, "MerchantE Synovous"], [merge.from, "MerchantE Fresno"]].map(([id, nm]) => {
@@ -105,7 +104,7 @@ const ISOSummaryPage = () => {
         }
         return row;
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => (a.inactive === b.inactive ? a.name.localeCompare(b.name) : a.inactive ? 1 : -1)); // inactive ISOs last
   }, [isos, residuals, payments, merge, windowKeys.join()]);
 
   const monthTotals = MONTHS.map((_, m) => {
@@ -136,6 +135,8 @@ const ISOSummaryPage = () => {
     if (a.isTotal && b.isTotal) { const x = a.key < b.key ? -1 : 1; return order === "ascend" ? x : -x; }
     if (a.isTotal) return order === "ascend" ? -1 : 1;
     if (b.isTotal) return order === "ascend" ? 1 : -1;
+    // Inactive ISOs stay below the active ones whichever way the column is sorted
+    if (!!a.inactive !== !!b.inactive) { const z = a.inactive ? 1 : -1; return order === "ascend" ? z : -z; }
     const x = get(a), y = get(b);
     if (typeof x === "string") return x.localeCompare(y);
     return (x == null ? -Infinity : x) - (y == null ? -Infinity : y);
@@ -185,7 +186,7 @@ const ISOSummaryPage = () => {
       const pendingTotal = Math.round(cells.reduce((s, c) => s + c.pending, 0) * 100) / 100;
       const expectedTotal = Math.round(cells.reduce((s, c) => s + (c.expected || 0), 0) * 100) / 100;
       const deficitTotal = Math.round(cells.reduce((s, c) => s + c.deficit, 0) * 100) / 100;
-      const out = { key: r.key, name: r.name, cells, total, pendingTotal, expectedTotal, deficitTotal };
+      const out = { key: r.key, name: r.name, inactive: r.inactive, cells, total, pendingTotal, expectedTotal, deficitTotal };
       if (r.children) {
         // per-ISO detail: what each MerchantE ISO is due and which record the deposit sits on (pending/deficit only make sense combined)
         out.children = r.children.map(ch => {
@@ -275,7 +276,7 @@ const ISOSummaryPage = () => {
           )}
         </Space>
       </div>
-      <style>{`.iso-sum-table .ant-table-column-sorters { justify-content: center; gap: 6px; } .iso-sum-table .ant-table-column-sorter { color: #fff !important; font-size: 12px; } .iso-sum-table .ant-table-column-sorter-up.active, .iso-sum-table .ant-table-column-sorter-down.active { color: #fbbf24 !important; } .ant-table-wrapper .ant-table-tbody > tr.iso-total-row > td, .ant-table-wrapper .ant-table-tbody > tr.iso-total-row:hover > td { background: #0f2040 !important; color: #fff !important; font-weight: 700; } .ant-table-wrapper .ant-table-tbody > tr.iso-row-expected > td, .ant-table-wrapper .ant-table-tbody > tr.iso-row-expected:hover > td { background: #3b5f99 !important; } .ant-table-wrapper .ant-table-tbody > tr.iso-row-received > td, .ant-table-wrapper .ant-table-tbody > tr.iso-row-received:hover > td { background: #1e3a66 !important; } .ant-table-wrapper .ant-table-tbody > tr.iso-row-pending > td, .ant-table-wrapper .ant-table-tbody > tr.iso-row-pending:hover > td { background: #0b162b !important; } .ant-table-wrapper .ant-table-tbody > tr.iso-row-pending > td span { color: #fbbf24 !important; } .iso-sum-table .ant-table-tbody > tr.iso-total-row > td { position: sticky; z-index: 3; top: 0; height: 45px; padding-top: 0 !important; padding-bottom: 0 !important; } .iso-sum-table .ant-table-tbody > tr.iso-row-received > td { top: 45px; } .iso-sum-table .ant-table-tbody > tr.iso-row-pending > td { top: 90px; }`}</style>
+      <style>{`.iso-sum-table .ant-table-column-sorters { justify-content: center; gap: 6px; } .iso-sum-table .ant-table-column-sorter { color: #fff !important; font-size: 12px; } .iso-sum-table .ant-table-column-sorter-up.active, .iso-sum-table .ant-table-column-sorter-down.active { color: #fbbf24 !important; } .ant-table-wrapper .ant-table-tbody > tr.iso-total-row > td, .ant-table-wrapper .ant-table-tbody > tr.iso-total-row:hover > td { background: #0f2040 !important; color: #fff !important; font-weight: 700; } .ant-table-wrapper .ant-table-tbody > tr.iso-row-expected > td, .ant-table-wrapper .ant-table-tbody > tr.iso-row-expected:hover > td { background: #3b5f99 !important; } .ant-table-wrapper .ant-table-tbody > tr.iso-row-received > td, .ant-table-wrapper .ant-table-tbody > tr.iso-row-received:hover > td { background: #1e3a66 !important; } .ant-table-wrapper .ant-table-tbody > tr.iso-row-pending > td, .ant-table-wrapper .ant-table-tbody > tr.iso-row-pending:hover > td { background: #0b162b !important; } .ant-table-wrapper .ant-table-tbody > tr.iso-row-pending > td span { color: #fbbf24 !important; } .ant-table-wrapper .ant-table-tbody > tr.iso-inactive-row > td, .ant-table-wrapper .ant-table-tbody > tr.iso-inactive-row:hover > td { background: #e5e7eb !important; color: #6b7280 !important; } .iso-inactive-row span { color: #6b7280 !important; } .iso-sum-table .ant-table-tbody > tr.iso-total-row > td { position: sticky; z-index: 3; top: 0; height: 45px; padding-top: 0 !important; padding-bottom: 0 !important; } .iso-sum-table .ant-table-tbody > tr.iso-row-received > td { top: 45px; } .iso-sum-table .ant-table-tbody > tr.iso-row-pending > td { top: 90px; }`}</style>
       <Tabs activeKey={tab} onChange={setTab} items={[{ key: "residual", label: "Residuals" }, { key: "payments", label: "Payments" }]} />
       <Card>
         {tab === "residual" ? (
@@ -286,7 +287,7 @@ const ISOSummaryPage = () => {
             columns={columns}
             pagination={false}
             size="middle"
-            rowClassName={(r) => (r.isTotal ? "iso-total-row" : r.isChild ? "iso-child-row" : "")}
+            rowClassName={(r) => (r.isTotal ? "iso-total-row" : r.isChild ? "iso-child-row" : r.inactive ? "iso-inactive-row" : "")}
             expandable={{ defaultExpandAllRows: false }}
             scroll={{ x: 1500, y: "calc(100vh - 300px)" }}
           />
@@ -299,7 +300,7 @@ const ISOSummaryPage = () => {
             columns={payColumns}
             pagination={false}
             size="middle"
-            rowClassName={(r) => (r.isTotal ? "iso-total-row" + (r.key === "__0_expected" ? " iso-row-expected" : r.key === "__a_total" ? " iso-row-received" : r.key === "__b_pending" ? " iso-row-pending" : "") : r.isChild ? "iso-child-row" : "")}
+            rowClassName={(r) => (r.isTotal ? "iso-total-row" + (r.key === "__0_expected" ? " iso-row-expected" : r.key === "__a_total" ? " iso-row-received" : r.key === "__b_pending" ? " iso-row-pending" : "") : r.isChild ? "iso-child-row" : r.inactive ? "iso-inactive-row" : "")}
             expandable={{ defaultExpandAllRows: false }}
             scroll={{ x: 1780, y: "calc(100vh - 300px)" }}
           />
