@@ -83,7 +83,7 @@
       "skip_header_rows": 1,
       "_notes": "N=Referral $ Split = PayDiverse net (Frank Sena's referral commission that Total-Apps pays to PayDiverse). H=ISO $ Split (10% ISO fee). Skip last row (totals). File in Breier subfolder."
     },
-    "Payment Cloud": {
+    "Kurv (Payment Cloud)": {
       "verified": true,
       "file_pattern": [
         "Payment Cloud*.xlsx",
@@ -423,7 +423,7 @@
     "First Direct Financial": 30,
     "Merchant Industry": 30,
     "Netevia": 30,
-    "Payment Cloud": 30,
+    "Kurv (Payment Cloud)": 30,
     "Seamless Chex": 30,
     "RAC": 35,
     "Card Insight": 45,
