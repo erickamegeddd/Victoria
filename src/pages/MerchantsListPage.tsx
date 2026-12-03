@@ -15,7 +15,7 @@ const PLACEHOLDER_PREFIXES = ["-summary","nuvei_r","adj_","card_insight","nexio_
 const isPlaceholder = (mid) => {
   if (!mid) return false;
   const m = String(mid).toLowerCase();
-  if (m.startsWith("2026-")) return true;
+  if (/^20(26|27)-/.test(m)) return true;
   if (["none","summary","pc"].includes(m)) return true;
   return PLACEHOLDER_PREFIXES.some(p => m.includes(p));
 };
