@@ -4,7 +4,7 @@
 const norm = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 const SOURCES = {
-  altopay: "Email", approvely: "Email", authorizenet: "Portal", cardinsight: "Sheet", cardworks: "Portal",
+  chancepayments: "Unknown/New", altopay: "Email", approvely: "Email", authorizenet: "Portal", cardinsight: "Sheet", cardworks: "Portal",
   ccbill: "Email", celerofinical: "Portal", coastalpay: "Portal", efitnesstoday: "Portal", expitrans: "Portal",
   finns: "Email", firstdirectfinancial: "Portal", frauddeflect: "Portal", get: "Portal", humboldt: "Email",
   maverick: "Portal", merchantindustry: "Email", suede: "Email", merchantefresno: "Portal",

@@ -83,6 +83,12 @@ const ALL_MONTHS = [
 
 // Detect month range or single month from query text
 function detectMonths(ctx) {
+  const ms = detectMonths2026(ctx);
+  if (!ms) return ms;
+  const yr = (ctx.match(/\b(2026|2027)\b/) || [])[1] || "2026";
+  return ms.map(m => yr + m.slice(4));
+}
+function detectMonths2026(ctx) {
   const MAP = {
     january:"2026-01-01", february:"2026-02-01", march:"2026-03-01",
     april:"2026-04-01",   may:"2026-05-01",       june:"2026-06-01",
@@ -163,7 +169,7 @@ export default async function handler(req, res) {
 
     let contextData = {
       today,
-      data_available: "Residuals Jan–Jul 2026 | Payments Jan–Aug 2026 | 7 agents (payouts computed from residuals × commission %)",
+      data_available: "Residuals Jan–Jul 2026 (2027 starts Jan 2027) | Payments Jan–Aug 2026 | 7 agents (payouts computed from residuals × commission %)",
       iso_list: isoArr.map(i => i.name).join(", "),
     };
 
@@ -351,7 +357,7 @@ export default async function handler(req, res) {
     // ── System prompt ─────────────────────────────────────────────────────────
     const prompt = `You are Victoria, a data assistant for PayDiverse — a payment facilitator managing ISO residuals and merchant accounts.
 
-Today: ${today}. Data: Residuals Jan–Jul 2026 | Payments Jan–Aug 2026 | 7 agents all months.
+Today: ${today}. Data: Residuals Jan–Jul 2026 (2027 starts Jan 2027) | Payments Jan–Aug 2026 | 7 agents all months.
 
 Definitions: paydiversenet = PayDiverse net income | gross_volume = total $ processed | agent_payout = commission % × paydiversenet of agent's MIDs.
 
