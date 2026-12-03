@@ -8,6 +8,7 @@ import { supabase } from "../utils/supabase";
 import { getUserFromLocalStorage } from "../utils/getUser";
 import { computeExpDate, parseExpDate } from "../utils/paymentDue";
 import { nowET, toET } from "../utils/eastern";
+import { isoStartedBy } from "../utils/isoSources";
 const { Title, Text } = Typography;
 
 const STATUSES = ["Open", "In Progress", "Resolved"];
@@ -97,7 +98,7 @@ const SummaryUpdatesPage = () => {
     updates.forEach(u => { (upMap[u.iso_id] = upMap[u.iso_id] || []).push(u); });
     const hasVal = (id) => residuals.some(r => r.iso_id === id && Math.abs(Number(r.paydiversenet) || 0) > 0.005) || payments.some(p => p.iso_id === id && ((Number(p.expected_amount) || 0) !== 0 || (Number(p.received_amount) || 0) !== 0));
     // Archived (inactive) ISOs only appear in months where they have values
-    return isoList.filter(iso => (iso.status === "active" || hasVal(iso.id)) && (!firstMap || mon >= (firstMap[iso.id] || LATEST_MONTH))).map(iso => {
+    return isoList.filter(iso => ((iso.status === "active" && isoStartedBy(iso, mon)) || hasVal(iso.id)) && (!firstMap || mon >= (firstMap[iso.id] || LATEST_MONTH))).map(iso => {
       const p = payMap[iso.id];
       const expected = iso.id in resMap ? resMap[iso.id] : (p?.expected_amount ?? null);
       const received = p?.received_amount ?? null;
