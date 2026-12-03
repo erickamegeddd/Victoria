@@ -15,7 +15,13 @@ const fmt = (n) => n != null ? `$${Number(n).toLocaleString('en-US',{minimumFrac
 // expected_date stored as EXP:YYYY-MM-DD| prefix in notes field
 const NO_REPORT_TAG = '[No Report]';
 const hasNoReport = (n) => !!n && n.includes(NO_REPORT_TAG);
-const parseActualNotes = (notes) => { if (!notes) return ''; return notes.replace(/^EXP:\d{4}-\d{2}-\d{2}\|/, '').split(NO_REPORT_TAG).join('').trim(); };
+const INSTALL_RE = /\[Installments\]\{([^}]*)\}/;
+// Staggered payments live in notes as [Installments]{YYYY-MM-DD:amount,...}
+const parseInstallments = (notes) => { const m = INSTALL_RE.exec(notes || ''); if (!m) return []; return m[1].split(',').map(x => { const [date, amt] = x.split(':'); return { date, amount: String(parseFloat(amt)) }; }).filter(x => x.date && x.amount !== 'NaN'); };
+const buildInstallTag = (list) => list.length ? `[Installments]{${list.map(x => `${x.date}:${Number(x.amount).toFixed(2)}`).join(',')}}` : '';
+const stripInstallments = (n) => (n || '').replace(INSTALL_RE, '').replace(/\s{2,}/g, ' ').trim();
+const parseEditNotes = (notes) => { if (!notes) return ''; return stripInstallments(notes.replace(/^EXP:\d{4}-\d{2}-\d{2}\|/, '').split(NO_REPORT_TAG).join('').trim()); };
+const parseActualNotes = (notes) => { if (!notes) return ''; const base = parseEditNotes(notes); const inst = parseInstallments(notes); if (!inst.length) return base; const txt = 'Installments: ' + inst.map(x => `${dayjs(x.date).format('MMM D')} $${Number(x.amount).toFixed(2)}`).join(', '); return base ? base + ' | ' + txt : txt; };
 const stripSyncNote = (n) => (n||'').replace(/\[Bank Sync [^\]]+\][^|]*/g,'').replace(/^\s*\|\s*/,'').replace(/\s*\|\s*$/,'').trim();
 const buildNotes = (expDate, actualNotes, noReport) => { const prefix = expDate ? `EXP:${expDate}|` : ''; const full = prefix + (noReport ? NO_REPORT_TAG + (actualNotes ? ' ' : '') : '') + (actualNotes || ''); return full || null; };
 
@@ -27,6 +33,7 @@ const PaymentsPage = () => {
   const [selectedMonth, setSelectedMonth] = useState(LATEST_MONTH);
   useEffect(() => { setSelectedMonth(LATEST_MONTH); }, [LATEST_MONTH]);
   const [paymentModal, setPaymentModal] = useState(false);
+  const [installments, setInstallments] = useState([]);
   const [editingPayment, setEditingPayment] = useState(null);
   const [paymentForm, setPaymentForm] = useState({received_amount:'',payment_date:'',expected_date:'',payment_method:'',notes:''});
   const [selectedIsoForPayment, setSelectedIsoForPayment] = useState({isoId:null,isoName:'',expected:0});
@@ -233,8 +240,10 @@ const PaymentsPage = () => {
     const ex=raw?payments.find(p=>p.iso_id===isoId):getPaymentForISO(isoId);
     if(ex){
       setEditingPayment(ex);
-      setPaymentForm({received_amount:ex.received_amount!=null?String(ex.received_amount):'',payment_date:ex.payment_date||'',expected_date:parseExpDate(ex.notes)||'',payment_method:ex.payment_method||'',notes:parseActualNotes(ex.notes)});
+      setPaymentForm({received_amount:ex.received_amount!=null?String(ex.received_amount):'',payment_date:ex.payment_date||'',expected_date:parseExpDate(ex.notes)||'',payment_method:ex.payment_method||'',notes:parseEditNotes(ex.notes)});
+      setInstallments(parseInstallments(ex.notes));
     } else {
+      setInstallments([]);
       setEditingPayment(null);
       setPaymentForm({received_amount:'',payment_date:'',expected_date:'',payment_method:'',notes:''});
     }
@@ -243,20 +252,25 @@ const PaymentsPage = () => {
 
   const savePayment=async()=>{
     setSavingPayment(true);
-    const received=parseFloat(paymentForm.received_amount)||null;
+    const inst=installments.filter(x=>x.date||x.amount!=='');
+    if(inst.some(x=>!x.date||!(parseFloat(x.amount)>0))){message.error('Each staggered payment needs a date and an amount');setSavingPayment(false);return;}
+    const instSum=inst.reduce((a,x)=>a+parseFloat(x.amount),0);
+    const received=inst.length?Math.round(instSum*100)/100:(parseFloat(paymentForm.received_amount)||null);
     // DB check constraint only allows pending/paid/short_paid/overpaid, so map the display-only states
     const rawStatus=getStatus(selectedIsoForPayment.expected,received,editingPayment?.notes);
     const status=(rawStatus==='no_report'||rawStatus==='report_none'||rawStatus==='no_amount')?'pending':rawStatus==='received'?'paid':rawStatus;
     // A manually changed amount replaces the bank-sync value, so the [Bank Sync] note is dropped.
-    const amountChanged=!!editingPayment&&Math.abs((received||0)-(editingPayment.received_amount||0))>=0.005;
+    const amountChanged=inst.length>0||(!!editingPayment&&Math.abs((received||0)-(editingPayment.received_amount||0))>=0.005);
+    const instTag=buildInstallTag(inst);
+    const finalNotes=amountChanged?stripSyncNote(paymentForm.notes):paymentForm.notes;
     const record={
       iso_id:selectedIsoForPayment.isoId,
       report_month:selectedMonth,
       expected_amount:selectedIsoForPayment.expected,
       received_amount:received,
-      payment_date:paymentForm.payment_date||null,
+      payment_date:inst.length?inst.map(x=>x.date).sort().pop():(paymentForm.payment_date||null),
       payment_method:paymentForm.payment_method||null,
-      notes:buildNotes(paymentForm.expected_date,amountChanged?stripSyncNote(paymentForm.notes):paymentForm.notes,hasNoReport(editingPayment?.notes)),
+      notes:buildNotes(paymentForm.expected_date,[finalNotes,instTag].filter(Boolean).join(' '),hasNoReport(editingPayment?.notes)),
       status,
       updated_at:new Date().toISOString()
     };
@@ -641,12 +655,22 @@ const PaymentsPage = () => {
         <div><div style={{marginBottom:4}}>Portal link</div>
           <Input value={srcForm.url} onChange={e=>setSrcForm(f=>({...f,url:e.target.value}))} placeholder="https://..."/></div>
       </Modal>
-      <Modal open={paymentModal} onCancel={()=>{setPaymentModal(false);setEditingPayment(null);}} footer={null}
+      <Modal open={paymentModal} onCancel={()=>{setPaymentModal(false);setEditingPayment(null);setInstallments([]);}} footer={null}
         title={<Space><DollarOutlined style={{color:'var(--primary-color)'}}/><span>Record Payment - {selectedIsoForPayment.isoName}</span></Space>}>
         <Space direction="vertical" style={{width:'100%',marginTop:8}} size="middle">
           <div style={{padding:'10px 14px',background:'var(--background-color)',borderRadius:8,border:'1px solid var(--line-color)'}}><Text style={{fontSize:12,color:'var(--muted-color)'}}>Expected for {selectedMonth?dayjs(selectedMonth).format('MMMM YYYY'):''}</Text><div style={{fontSize:20,fontWeight:700,color:'var(--primary-color)'}}>{fmt(selectedIsoForPayment.expected)}</div></div>
           <div><Text style={{fontSize:12,fontWeight:600,display:'block',marginBottom:4}}>Payment Expected By</Text><DatePicker style={{width:'100%'}} placeholder="Set expected payment date" value={paymentForm.expected_date?dayjs(paymentForm.expected_date):null} onChange={d=>setPaymentForm(f=>({...f,expected_date:d?d.format('YYYY-MM-DD'):''}))} /></div>
-          <div><Text style={{fontSize:12,fontWeight:600,display:'block',marginBottom:4}}>Amount Received</Text><Input prefix="$" placeholder="0.00" value={paymentForm.received_amount} onChange={e=>setPaymentForm(f=>({...f,received_amount:e.target.value}))} size="large"/></div>
+          <div><Text style={{fontSize:12,fontWeight:600,display:'block',marginBottom:4}}>Amount Received</Text><Input prefix="$" placeholder="0.00" disabled={installments.length>0} value={installments.length?installments.reduce((a,x)=>a+(parseFloat(x.amount)||0),0).toFixed(2):paymentForm.received_amount} onChange={e=>setPaymentForm(f=>({...f,received_amount:e.target.value}))} size="large"/></div>
+          <div>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}><Text style={{fontSize:12,fontWeight:600}}>Staggered Payments</Text><Button size="small" onClick={()=>setInstallments(l=>[...l,{date:'',amount:''}])}>+ Add payment</Button></div>
+            {installments.length===0&&<Text style={{fontSize:12,color:'var(--muted-color)'}}>For ISOs that pay in pieces: add each payment with its date. Amount Received becomes the total.</Text>}
+            {installments.map((x,i)=>(<div key={i} style={{display:'flex',gap:8,marginBottom:6}}>
+              <DatePicker style={{flex:1}} value={x.date?dayjs(x.date):null} onChange={d=>setInstallments(l=>l.map((y,j)=>j===i?{...y,date:d?d.format('YYYY-MM-DD'):''}:y))}/>
+              <Input style={{flex:1}} prefix="$" placeholder="0.00" value={x.amount} onChange={e=>setInstallments(l=>l.map((y,j)=>j===i?{...y,amount:e.target.value}:y))}/>
+              <Button danger onClick={()=>setInstallments(l=>l.filter((_,j)=>j!==i))}>x</Button>
+            </div>))}
+            {installments.length>0&&(()=>{const tot=installments.reduce((a,x)=>a+(parseFloat(x.amount)||0),0);const rem=(selectedIsoForPayment.expected||0)-tot;return<Text style={{fontSize:12,color:'var(--muted-color)'}}>{installments.length} payment{installments.length>1?'s':''} = {fmt(tot)}{selectedIsoForPayment.expected!=null&&<> | {rem>0.005?fmt(rem)+' still to come':rem<-0.005?fmt(-rem)+' over expected':'fully paid'}</>}</Text>;})()}
+          </div>
           <div><Text style={{fontSize:12,fontWeight:600,display:'block',marginBottom:4}}>Payment Date</Text><DatePicker style={{width:'100%'}} value={paymentForm.payment_date?dayjs(paymentForm.payment_date):null} onChange={d=>setPaymentForm(f=>({...f,payment_date:d?d.format('YYYY-MM-DD'):''}))} /></div>
           <div><Text style={{fontSize:12,fontWeight:600,display:'block',marginBottom:4}}>Payment Method</Text><Select placeholder="Select method" style={{width:'100%'}} value={paymentForm.payment_method||undefined} onChange={v=>setPaymentForm(f=>({...f,payment_method:v}))} allowClear><Option value="ACH">ACH Transfer</Option><Option value="wire">Wire Transfer</Option><Option value="check">Check</Option><Option value="other">Other</Option></Select></div>
           <div><Text style={{fontSize:12,fontWeight:600,display:'block',marginBottom:4}}>Notes (optional)</Text><Input.TextArea rows={2} value={paymentForm.notes} onChange={e=>setPaymentForm(f=>({...f,notes:e.target.value}))}/></div>
