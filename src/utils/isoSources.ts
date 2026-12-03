@@ -4,7 +4,7 @@
 const norm = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 const SOURCES = {
-  chancepayments: "Unknown/New", altopay: "Email", approvely: "Email", authorizenet: "Portal", cardinsight: "Sheet", cardworks: "Portal",
+  chancepayments: "Portal", altopay: "Email", approvely: "Email", authorizenet: "Portal", cardinsight: "Sheet", cardworks: "Portal",
   ccbill: "Email", celerofinical: "Portal", coastalpay: "Portal", efitnesstoday: "Portal", expitrans: "Portal",
   finns: "Email", firstdirectfinancial: "Portal", frauddeflect: "Portal", get: "Portal", humboldt: "Email",
   maverick: "Portal", merchantindustry: "Email", suede: "Email", merchantefresno: "Portal",
@@ -16,6 +16,7 @@ const SOURCES = {
 
 // Portal links, keyed by normalized ISO name.
 export const PORTAL_URLS = {
+  chancepayments: "https://chancepayments.com/agent/",
   cardinsight: "https://docs.google.com/spreadsheets/d/1vCAxKLklJXD2yIqA4Kqm7T-SuXhffiN0eo1OzgvCPEU/edit?gid=1614338599#gid=1614338599",
   authorizenet: "http://authorize.net/",
   cardworks: "https://partner.paymentshub.com/dashboard",
