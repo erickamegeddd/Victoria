@@ -4,7 +4,7 @@
 const norm = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 const SOURCES = {
-  chancepayments: "Portal", altopay: "Email", approvely: "Email", authorizenet: "Portal", cardinsight: "Sheet", cardworks: "Portal",
+  oncoreame: "Unknown/New", chancepayments: "Portal", altopay: "Email", approvely: "Email", authorizenet: "Portal", cardinsight: "Sheet", cardworks: "Portal",
   ccbill: "Email", celerofinical: "Portal", coastalpay: "Portal", efitnesstoday: "Portal", expitrans: "Portal",
   finns: "Email", firstdirectfinancial: "Portal", frauddeflect: "Portal", get: "Portal", humboldt: "Email",
   maverick: "Portal", merchantindustry: "Email", suede: "Email", merchantefresno: "Portal",
@@ -15,6 +15,9 @@ const SOURCES = {
 };
 
 // Portal links, keyed by normalized ISO name.
+// An ISO can carry START:YYYY-MM| in isos.notes: it is hidden from months before that (no pending report/payment).
+export const isoStartedBy = (iso, month) => { const m = /START:(\d{4}-\d{2})/.exec((iso && iso.notes) || ""); return !m || String(month || "").slice(0, 7) >= m[1]; };
+
 export const PORTAL_URLS = {
   chancepayments: "https://chancepayments.com/agent/",
   cardinsight: "https://docs.google.com/spreadsheets/d/1vCAxKLklJXD2yIqA4Kqm7T-SuXhffiN0eo1OzgvCPEU/edit?gid=1614338599#gid=1614338599",

@@ -5,7 +5,7 @@ import { DollarOutlined, LeftOutlined, RightOutlined, SyncOutlined, CheckCircleO
 import { supabase } from "../utils/supabase";
 import dayjs from "dayjs";
 import { useLatestMonth } from "../utils/latestMonth";
-import { getIsoSource } from "../utils/isoSources";
+import { getIsoSource, isoStartedBy } from "../utils/isoSources";
 import { PAYMENT_DUE_RULES, computeExpDate, parseExpDate } from "../utils/paymentDue";
 import { nowET } from "../utils/eastern";
 const { Title, Text } = Typography;
@@ -65,7 +65,7 @@ const PaymentsPage = () => {
 
   // Archived (inactive) ISOs stay visible only in months where they have values
   const hasVal=(id,res,pay)=>res.some(r=>r.iso_id===id&&Math.abs(Number(r.paydiversenet)||0)>0.005)||pay.some(p=>p.iso_id===id&&((Number(p.expected_amount)||0)!==0||(Number(p.received_amount)||0)!==0));
-  const isos=allIsos.filter(i=>i.status==='active'||hasVal(i.id,residuals,payments));
+  const isos=allIsos.filter(i=>hasVal(i.id,residuals,payments)||(i.status==='active'&&isoStartedBy(i,selectedMonth)));
 
   const syncFromBank=async()=>{
     if(!selectedMonth){message.warning('Select a month first');return;}
