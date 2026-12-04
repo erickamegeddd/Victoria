@@ -248,6 +248,21 @@ const SummaryUpdatesPage = () => {
     { title: "Latest Update", align: "left", onCell: () => ({ style: { textAlign: "left" } }), render: (_, r) => noteCell(r) },
     ...editCol,
   ];
+  // Footer row: total of the Commission Pending column (expand arrow column + optional Month column sit before it)
+  const pendingFooter = (data, hasMonth) => {
+    const lead = 4 + (hasMonth ? 1 : 0), tail = pendingCols.length - 4;
+    const total = data.reduce((sum, r) => sum + (r.owed || 0), 0);
+    return (
+      <Table.Summary fixed>
+        <Table.Summary.Row>
+          <Table.Summary.Cell index={0} colSpan={lead} align="right"><b>Total commission pending</b></Table.Summary.Cell>
+          <Table.Summary.Cell index={lead} align="right"><span style={{ color: "#c2410c", fontWeight: 700 }}>{fmt(total)}</span></Table.Summary.Cell>
+          <Table.Summary.Cell index={lead + 1} colSpan={tail} />
+        </Table.Summary.Row>
+      </Table.Summary>
+    );
+  };
+
   const noReportCols = [
     { title: "ISO", dataIndex: "name", width: 200, sorter: (a, b) => a.name.localeCompare(b.name) },
     { title: "Expected", dataIndex: "expected", width: 120, align: "right", render: (v, r) => v != null || r.zeroRes ? fmt(v) : "--" },
@@ -317,7 +332,7 @@ const SummaryUpdatesPage = () => {
       <Tabs activeKey={tab} onChange={setTab} items={[
         { key: "monthly", label: "Monthly Updates", children: (<div>
       <Card title="ISO with Pending Payment" style={{ marginBottom: 16 }} bodyStyle={{ padding: 12 }}>
-        <Table rowKey="rkey" size="middle" loading={loading} columns={pendingCols} dataSource={pending} expandable={expandable} pagination={false}
+        <Table rowKey="rkey" size="middle" loading={loading} columns={pendingCols} dataSource={pending} expandable={expandable} pagination={false} summary={() => pending.length ? pendingFooter(pending, false) : null}
           locale={{ emptyText: <Empty description={"No pending payments for " + monthLabel} /> }} />
       </Card>
 
@@ -335,7 +350,7 @@ const SummaryUpdatesPage = () => {
         { key: "overall", label: "Overall Summary", children: (<div>
           <Text type="secondary" style={{ display: "block", marginBottom: 12 }}>Every open item across all months, same tables as Monthly Updates. Month shown in the first column.</Text>
           <Card title="ISO with Pending Payment" style={{ marginBottom: 16 }} bodyStyle={{ padding: 12 }}>
-            <Table rowKey="rkey" size="middle" loading={!overall} columns={[monthCol, ...pendingCols]} dataSource={overall ? overall.pending : []} expandable={expandable} pagination={{ pageSize: 25, hideOnSinglePage: true }}
+            <Table rowKey="rkey" size="middle" loading={!overall} columns={[monthCol, ...pendingCols]} dataSource={overall ? overall.pending : []} expandable={expandable} pagination={{ pageSize: 25, hideOnSinglePage: true }} summary={() => overall && overall.pending.length ? pendingFooter(overall.pending, true) : null}
               locale={{ emptyText: <Empty description="No pending payments" /> }} />
           </Card>
           <Card title="ISO with No Reports Yet" style={{ marginBottom: 16 }} bodyStyle={{ padding: 12 }}>
