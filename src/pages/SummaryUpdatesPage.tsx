@@ -46,7 +46,7 @@ const SummaryUpdatesPage = () => {
   const load = async () => {
     setLoading(true);
     const [i, p, u] = await Promise.all([
-      supabase.from("isos").select("id,name,status").or("status.eq.active,name.eq.MerchantE Fresno").order("name"),
+      supabase.from("isos").select("id,name,status,notes").or("status.eq.active,name.eq.MerchantE Fresno").order("name"),
       supabase.from("iso_payments").select("iso_id,expected_amount,received_amount,updated_at,notes").eq("report_month", month),
       supabase.from("iso_updates").select("*").eq("report_month", month).order("created_at", { ascending: false }),
     ]);
