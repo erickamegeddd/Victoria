@@ -46,14 +46,14 @@ const SummaryUpdatesPage = () => {
   const load = async () => {
     setLoading(true);
     const [i, p, u] = await Promise.all([
-      supabase.from("isos").select("id,name,status").eq("status","active").order("name"),
+      supabase.from("isos").select("id,name,status").or("status.eq.active,name.eq.MerchantE Fresno").order("name"),
       supabase.from("iso_payments").select("iso_id,expected_amount,received_amount,updated_at,notes").eq("report_month", month),
       supabase.from("iso_updates").select("*").eq("report_month", month).order("created_at", { ascending: false }),
     ]);
     // residuals can exceed the 1000-row API cap, so page through them
     let res = [], from = 0;
     while (true) {
-      const { data } = await supabase.from("residuals").select("iso_id,paydiversenet,created_at,isos!inner(status)").eq("isos.status","active").eq("report_month", month).range(from, from + 999);
+      const { data } = await supabase.from("residuals").select("iso_id,paydiversenet,created_at,isos!inner(status)").or("status.eq.active,name.eq.MerchantE Fresno",{ referencedTable: "isos" }).eq("report_month", month).range(from, from + 999);
       if (!data) break;
       res = res.concat(data);
       if (data.length < 1000) break;
@@ -77,7 +77,7 @@ const SummaryUpdatesPage = () => {
   const loadAll = async () => {
     const page = async (q) => { let out = [], from = 0; while (true) { const { data } = await q().range(from, from + 999); if (!data) break; out = out.concat(data); if (data.length < 1000) break; from += 1000; } return out; };
     const [res, pays, ups] = await Promise.all([
-      page(() => supabase.from("residuals").select("iso_id,paydiversenet,created_at,report_month,isos!inner(status)").eq("isos.status","active").order("id")),
+      page(() => supabase.from("residuals").select("iso_id,paydiversenet,created_at,report_month,isos!inner(status)").or("status.eq.active,name.eq.MerchantE Fresno",{ referencedTable: "isos" }).order("id")),
       page(() => supabase.from("iso_payments").select("iso_id,expected_amount,received_amount,report_month,notes").order("id")),
       page(() => supabase.from("iso_updates").select("*").order("created_at", { ascending: false })),
     ]);
@@ -88,7 +88,24 @@ const SummaryUpdatesPage = () => {
   useEffect(() => { if (tab === "overall") loadAll(); }, [tab]);
 
   // Same expected / received / status logic as the Payments page
-  const computeRows = (isoList, residuals, payments, updates, mon, firstMap) => {
+  // MerchantE Fresno + Synovous are paid together in one deposit, so they are tracked as a single combined row (same as the Payments page)
+  const mergeMerchantE = (isoList, residuals, payments, updates) => {
+    const f = isoList.find(i => i.name === "MerchantE Fresno"), sy = isoList.find(i => i.name === "MerchantE Synovous");
+    if (!f || !sy) return { isoList, residuals, payments, updates };
+    const toSy = (x) => x.iso_id === f.id ? { ...x, iso_id: sy.id } : x;
+    const fp = payments.filter(p => p.iso_id === f.id), sp = payments.filter(p => p.iso_id === sy.id), both = [...sp, ...fp];
+    const host = both.find(p => p.received_amount != null) || both.find(p => parseExpDate(p.notes)) || both[0];
+    const got = both.filter(p => p.received_amount != null);
+    const merged = host ? [{ ...host, iso_id: sy.id, received_amount: got.length ? got.reduce((t, p) => t + Number(p.received_amount), 0) : null }] : [];
+    return {
+      isoList: isoList.filter(i => i.id !== f.id).map(i => i.id === sy.id ? { ...i, rawName: i.name, name: "MerchantE (Synovous + Fresno)" } : i),
+      residuals: residuals.map(toSy),
+      payments: [...payments.filter(p => p.iso_id !== f.id && p.iso_id !== sy.id), ...merged],
+      updates: updates.map(toSy),
+    };
+  };
+  const computeRows = (isoList0, residuals0, payments0, updates0, mon, firstMap) => {
+    const { isoList, residuals, payments, updates } = mergeMerchantE(isoList0, residuals0, payments0, updates0);
     const resMap = {};
     const resFirst = {};
     residuals.forEach(r => { resMap[r.iso_id] = (resMap[r.iso_id] || 0) + (Number(r.paydiversenet) || 0); if (!resFirst[r.iso_id] || r.created_at < resFirst[r.iso_id]) resFirst[r.iso_id] = r.created_at; });
@@ -117,7 +134,7 @@ const SummaryUpdatesPage = () => {
       const oldest = history.length ? history[history.length - 1] : null;
       const fromNoReport = !!oldest && reportIn && (!resFirst[iso.id] || oldest.created_at < resFirst[iso.id]);
       const storedDue = parseExpDate(p?.notes);
-      const dueDate = storedDue || computeExpDate(iso.name, mon);
+      const dueDate = storedDue || computeExpDate(iso.rawName || iso.name, mon);
       return { dueDate, dueEst: !storedDue, isoId: iso.id, rkey: iso.id + "|" + mon, month: mon, name: iso.name, expected, received, zeroRes, zeroPay, status, history, latest, reportIn, fromNoReport, noRes: !(iso.id in resMap), closed: latest?.status === "Resolved" };
     });
   };
