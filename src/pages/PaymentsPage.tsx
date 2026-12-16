@@ -15,6 +15,8 @@ const fmt = (n) => n != null ? `$${Number(n).toLocaleString('en-US',{minimumFrac
 // expected_date stored as EXP:YYYY-MM-DD| prefix in notes field
 const NO_REPORT_TAG = '[No Report]';
 const hasNoReport = (n) => !!n && n.includes(NO_REPORT_TAG);
+// [DISMISSED] = payment not expected (e.g. merchant did not pay invoice): shows as No Amount Expected
+const isDismissed = (n) => !!n && n.includes('[DISMISSED]');
 const INSTALL_RE = /\[Installments\]\{([^}]*)\}/;
 // Staggered payments live in notes as [Installments]{YYYY-MM-DD:amount,...}
 const parseInstallments = (notes) => { const m = INSTALL_RE.exec(notes || ''); if (!m) return []; return m[1].split(',').map(x => { const [date, amt] = x.split(':'); return { date, amount: String(parseFloat(amt)) }; }).filter(x => x.date && x.amount !== 'NaN'); };
@@ -176,7 +178,7 @@ const PaymentsPage = () => {
   const mFresno=allIsos.find(i=>i.name==='MerchantE Fresno'),mSyn=allIsos.find(i=>i.name==='MerchantE Synovous');
   const mergeOn=!!(mFresno&&mSyn);
   const isMerged=(isoId)=>mergeOn&&isoId===mSyn.id;
-  const getExpectedByISO=()=>{const residualMap={};residuals.forEach(r=>{const k=r.iso_id;if(!residualMap[k])residualMap[k]=0;residualMap[k]+=(r.paydiversenet||0);});const paymentMap={};payments.forEach(p=>{paymentMap[p.iso_id]=p;});const rowsOut=isos.map(iso=>({isoId:iso.id,isoName:iso.name,expected:iso.id in residualMap?residualMap[iso.id]:(paymentMap[iso.id]?.expected_amount??null)}));if(mergeOn){const f=rowsOut.find(r=>r.isoId===mFresno.id),s=rowsOut.find(r=>r.isoId===mSyn.id);if(!s){if(f)f.isoName=MERGE_LABEL;return rowsOut.sort((a,b)=>a.isoName.localeCompare(b.isoName));}s.isoName=MERGE_LABEL;s.expected=((f?.expected)==null&&s.expected==null)?null:((f?.expected)||0)+(s.expected||0);return rowsOut.filter(r=>r.isoId!==mFresno.id).sort((a,b)=>a.isoName.localeCompare(b.isoName));}return rowsOut.sort((a,b)=>a.isoName.localeCompare(b.isoName));};
+  const getExpectedByISO=()=>{const residualMap={};residuals.forEach(r=>{const k=r.iso_id;if(!residualMap[k])residualMap[k]=0;residualMap[k]+=(r.paydiversenet||0);});const paymentMap={};payments.forEach(p=>{paymentMap[p.iso_id]=p;});const rowsOut=isos.map(iso=>({isoId:iso.id,isoName:iso.name,expected:isDismissed(paymentMap[iso.id]?.notes)?0:iso.id in residualMap?residualMap[iso.id]:(paymentMap[iso.id]?.expected_amount??null)}));if(mergeOn){const f=rowsOut.find(r=>r.isoId===mFresno.id),s=rowsOut.find(r=>r.isoId===mSyn.id);if(!s){if(f)f.isoName=MERGE_LABEL;return rowsOut.sort((a,b)=>a.isoName.localeCompare(b.isoName));}s.isoName=MERGE_LABEL;s.expected=((f?.expected)==null&&s.expected==null)?null:((f?.expected)||0)+(s.expected||0);return rowsOut.filter(r=>r.isoId!==mFresno.id).sort((a,b)=>a.isoName.localeCompare(b.isoName));}return rowsOut.sort((a,b)=>a.isoName.localeCompare(b.isoName));};
   // For the merged MerchantE row: host = the real payment row that carries the deposit (falls back to the one with a due date)
   const mergedRows=()=>payments.filter(p=>p.iso_id===mFresno.id||p.iso_id===mSyn.id);
   const hostPayment=(isoId)=>{if(!isMerged(isoId))return payments.find(p=>p.iso_id===isoId);const rs=mergedRows();return rs.find(p=>p.received_amount!=null)||rs.find(p=>parseExpDate(p.notes))||rs.find(p=>p.iso_id===mSyn.id)||rs[0];};
