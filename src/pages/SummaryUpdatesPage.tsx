@@ -117,7 +117,7 @@ const SummaryUpdatesPage = () => {
     // Archived (inactive) ISOs only appear in months where they have values
     return isoList.filter(iso => ((iso.status === "active" && isoStartedBy(iso, mon)) || hasVal(iso.id)) && (!firstMap || mon >= (firstMap[iso.id] || LATEST_MONTH))).map(iso => {
       const p = payMap[iso.id];
-      const expected = iso.id in resMap ? resMap[iso.id] : (p?.expected_amount ?? null);
+      const expected = p?.notes?.includes("[DISMISSED]") ? 0 : iso.id in resMap ? resMap[iso.id] : (p?.expected_amount ?? null);
       const received = p?.received_amount ?? null;
       let status;
       if (received == null) status = expected == null ? "no_report" : "pending";
