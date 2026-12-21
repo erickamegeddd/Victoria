@@ -176,7 +176,7 @@ const PaymentsPage = () => {
 
   const MERGE_LABEL='MerchantE (Synovous + Fresno)';
   const mFresno=allIsos.find(i=>i.name==='MerchantE Fresno'),mSyn=allIsos.find(i=>i.name==='MerchantE Synovous');
-  const mergeOn=!!(mFresno&&mSyn);
+  const mergeOn=!!(mFresno&&mSyn&&isos.some(i=>i.id===mFresno.id)); // combined row only in months where Fresno has values
   const isMerged=(isoId)=>mergeOn&&isoId===mSyn.id;
   const getExpectedByISO=()=>{const residualMap={};residuals.forEach(r=>{const k=r.iso_id;if(!residualMap[k])residualMap[k]=0;residualMap[k]+=(r.paydiversenet||0);});const paymentMap={};payments.forEach(p=>{paymentMap[p.iso_id]=p;});const rowsOut=isos.map(iso=>({isoId:iso.id,isoName:iso.name,expected:isDismissed(paymentMap[iso.id]?.notes)?0:iso.id in residualMap?residualMap[iso.id]:(paymentMap[iso.id]?.expected_amount??null)}));if(mergeOn){const f=rowsOut.find(r=>r.isoId===mFresno.id),s=rowsOut.find(r=>r.isoId===mSyn.id);if(!s){if(f)f.isoName=MERGE_LABEL;return rowsOut.sort((a,b)=>a.isoName.localeCompare(b.isoName));}s.isoName=MERGE_LABEL;s.expected=((f?.expected)==null&&s.expected==null)?null:((f?.expected)||0)+(s.expected||0);return rowsOut.filter(r=>r.isoId!==mFresno.id).sort((a,b)=>a.isoName.localeCompare(b.isoName));}return rowsOut.sort((a,b)=>a.isoName.localeCompare(b.isoName));};
   // For the merged MerchantE row: host = the real payment row that carries the deposit (falls back to the one with a due date)
