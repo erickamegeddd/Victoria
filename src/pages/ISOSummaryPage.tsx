@@ -27,6 +27,7 @@ const ISOSummaryPage = () => {
   const posOf = (rm) => windowKeys.indexOf(String(rm).slice(0, 7));
   const totalLabel = trailing ? "12-Mo" : String(year);
   const [isos, setIsos] = useState([]);
+  const [rawIsos, setRawIsos] = useState([]);
   const [merge, setMerge] = useState(null); // { from: Fresno id, to: Synovous id }
   const canon = (id) => (merge && id === merge.from ? merge.to : id);
   const [residuals, setResiduals] = useState([]);
@@ -40,6 +41,7 @@ const ISOSummaryPage = () => {
   useEffect(() => {
     supabase.from("isos").select("id,name,status").order("name").then(({ data }) => {
       if (!data) return;
+      setRawIsos(data);
       const f = data.find(i => i.name === "MerchantE Fresno"), s = data.find(i => i.name === "MerchantE Synovous");
       if (f && s) {
         setMerge({ from: f.id, to: s.id });
@@ -72,14 +74,17 @@ const ISOSummaryPage = () => {
     return () => { cancelled = true; };
   }, [year, view, endMonth]);
 
-  const rows = useMemo(() => {
+  // mergeOn = MerchantE Fresno + Synovous shown as one row (kept for the Payments tab); off = every ISO on its own row (Residuals tab)
+  const buildRows = (mergeOn) => {
+    const list = mergeOn ? isos : rawIsos;
+    const cn = (id) => (mergeOn && merge && id === merge.from ? merge.to : id);
     const byIso = {}, byRaw = {};
     residuals.forEach(r => {
       const mm = posOf(r.report_month); if (mm < 0) return;
       if (!byRaw[r.iso_id]) byRaw[r.iso_id] = Array(12).fill(null);
       byRaw[r.iso_id][mm] = (byRaw[r.iso_id][mm] || 0) + (Number(r.paydiversenet) || 0);
       const m = posOf(r.report_month);
-      const k = canon(r.iso_id);
+      const k = cn(r.iso_id);
       if (!byIso[k]) byIso[k] = Array(12).fill(null);
       byIso[k][m] = (byIso[k][m] || 0) + (Number(r.paydiversenet) || 0);
     });
@@ -87,15 +92,15 @@ const ISOSummaryPage = () => {
     const noReportAt = {};
     payments.forEach(p => {
       const m = posOf(p.report_month);
-      if (m >= 0 && p.notes && p.notes.includes("[No Report]") && p.received_amount == null) (noReportAt[canon(p.iso_id)] = noReportAt[canon(p.iso_id)] || {})[m] = true;
+      if (m >= 0 && p.notes && p.notes.includes("[No Report]") && p.received_amount == null) (noReportAt[cn(p.iso_id)] = noReportAt[cn(p.iso_id)] || {})[m] = true;
     });
-    return isos
+    return list
       .map(i => {
         const months = (byIso[i.id] || Array(12).fill(null)).map((v, m) => (v == null ? (noReportAt[i.id] && noReportAt[i.id][m] ? 0 : null) : Math.round(v * 100) / 100));
         const have = months.filter(v => v != null);
         const total = Math.round(have.reduce((s, v) => s + v, 0) * 100) / 100;
         const row = { key: i.id, name: i.name, months, total, inactive: i.status !== "active" };
-        if (merge && i.id === merge.to) {
+        if (mergeOn && merge && i.id === merge.to) {
           // collapsible detail: what each MerchantE ISO contributes
           row.children = [[merge.to, "MerchantE Synovous"], [merge.from, "MerchantE Fresno"]].map(([id, nm]) => {
             const ms = (byRaw[id] || Array(12).fill(null)).map(v => (v == null ? null : Math.round(v * 100) / 100));
@@ -105,13 +110,19 @@ const ISOSummaryPage = () => {
         return row;
       })
       .sort((a, b) => (a.inactive === b.inactive ? a.name.localeCompare(b.name) : a.inactive ? 1 : -1)); // inactive ISOs last
-  }, [isos, residuals, payments, merge, windowKeys.join()]);
+  };
+  const rows = useMemo(() => buildRows(true), [isos, rawIsos, residuals, payments, merge, windowKeys.join()]);
+  const resRows = useMemo(() => buildRows(false), [isos, rawIsos, residuals, payments, merge, windowKeys.join()]);
+  // The combined MerchantE row (Payments tab) only applies while MerchantE Fresno has data in the period; otherwise Synovous stands alone
+  const fresnoHasData = !!merge && (residuals.some(r => r.iso_id === merge.from && posOf(r.report_month) >= 0) || payments.some(p => p.iso_id === merge.from && p.received_amount != null && posOf(p.report_month) >= 0));
+  const payMerge = fresnoHasData ? merge : null;
+  const payBase = fresnoHasData ? rows : resRows;
 
   const monthTotals = MONTHS.map((_, m) => {
-    const vals = rows.map(r => r.months[m]).filter(v => v != null);
+    const vals = resRows.map(r => r.months[m]).filter(v => v != null);
     return vals.length ? Math.round(vals.reduce((s, v) => s + v, 0) * 100) / 100 : null;
   });
-  const grandTotal = Math.round(rows.reduce((s, r) => s + r.total, 0) * 100) / 100;
+  const grandTotal = Math.round(resRows.reduce((s, r) => s + r.total, 0) * 100) / 100;
 
   const monthCell = (v, prev) => {
     if (v == null) return <span style={{ color: "#c0c4cc" }}>--</span>;
@@ -127,7 +138,7 @@ const ISOSummaryPage = () => {
   };
 
   const totalRow = { key: "__total", name: "TOTAL", months: monthTotals, total: grandTotal, isTotal: true };
-  const dataRows = [totalRow, ...rows];
+  const dataRows = [totalRow, ...resRows];
 
   // TOTAL row always stays last regardless of sort direction
   const sortBy = (get) => (a, b, order) => {
@@ -161,16 +172,16 @@ const ISOSummaryPage = () => {
     const payBy = {};
     payments.forEach(p => {
       const m = posOf(p.report_month); if (m < 0) return;
-      const k = canon(p.iso_id);
+      const k = payMerge && p.iso_id === payMerge.from ? payMerge.to : p.iso_id;
       const cur = (payBy[k] = payBy[k] || {})[m];
-      if (!cur) { payBy[k][m] = { ...p, parts: p.iso_id !== k || (merge && k === merge.to) ? [{ fresno: p.iso_id === (merge && merge.from), received: p.received_amount }] : null }; return; }
+      if (!cur) { payBy[k][m] = { ...p, parts: p.iso_id !== k || (payMerge && k === payMerge.to) ? [{ fresno: p.iso_id === (payMerge && payMerge.from), received: p.received_amount }] : null }; return; }
       // second row of the merged ISO in the same month: add it to the first
       const add = (a, b) => (a == null && b == null ? null : (Number(a) || 0) + (Number(b) || 0));
       cur.expected_amount = add(cur.expected_amount, p.expected_amount);
       cur.received_amount = add(cur.received_amount, p.received_amount);
-      cur.parts = (cur.parts || []).concat([{ fresno: p.iso_id === (merge && merge.from), received: p.received_amount }]);
+      cur.parts = (cur.parts || []).concat([{ fresno: p.iso_id === (payMerge && payMerge.from), received: p.received_amount }]);
     });
-    return rows.map(r => {
+    return payBase.map(r => {
       const cells = MONTHS.map((_, m) => {
         const p = (payBy[r.key] || {})[m];
         const expected = r.months[m] != null ? r.months[m] : (p && p.expected_amount != null ? Number(p.expected_amount) : null);
@@ -201,7 +212,7 @@ const ISOSummaryPage = () => {
       }
       return out;
     }).filter(r => r.cells.some(c => c.received != null || c.pending > 0 || c.noPay));
-  }, [rows, payments, merge, windowKeys.join()]);
+  }, [payBase, payments, payMerge, windowKeys.join()]);
   const payMonthTotals = MONTHS.map((_, m) => {
     const vals = payRows.map(r => r.cells[m].received).filter(v => v != null);
     return vals.length ? Math.round(vals.reduce((s, v) => s + v, 0) * 100) / 100 : null;
