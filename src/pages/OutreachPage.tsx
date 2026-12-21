@@ -192,7 +192,7 @@ const OutreachPage = () => {
         const received = Math.round((isME ? meRecv[p.report_month] : Number(p.received_amount) || 0) * 100) / 100;
         const deficit = Math.round((expected - received) * 100) / 100;
         if (deficit < 1 || latestUp[k]?.status === "Resolved") return;
-        (String(p.notes || "").includes("[DISMISSED]") ? outD : out).push({ key: p.id, iso_id: p.iso_id, notes: p.notes, latest: latestUp[k] || null, iso_name: isME ? "MerchantE (Synovous + Fresno)" : p.isos?.name, iso_email: p.isos?.email || "", report_month: p.report_month, due_date: parseExpDate(p.notes) || computeExpDate(p.isos?.name, p.report_month), expected, received, deficit, payment_date: p.payment_date, update: latestUp[k]?.status || null });
+        (String(p.notes || "").includes("[DISMISSED]") ? outD : out).push({ key: p.id, iso_id: p.iso_id, notes: p.notes, latest: latestUp[k] || null, iso_name: isME && hasRes.has(ME_FRESNO + "|" + p.report_month) ? "MerchantE (Synovous + Fresno)" : p.isos?.name, iso_email: p.isos?.email || "", report_month: p.report_month, due_date: parseExpDate(p.notes) || computeExpDate(p.isos?.name, p.report_month), expected, received, deficit, payment_date: p.payment_date, update: latestUp[k]?.status || null });
       });
       setShortPaid(out.sort((a, b) => b.deficit - a.deficit));
       setShortDismissed(outD.sort((a, b) => b.deficit - a.deficit));
@@ -271,7 +271,8 @@ const OutreachPage = () => {
         }
         enriched = overdue.map(p => {
           const computedAmount = Math.round(((resMap[`${p.iso_id}|${p.report_month}`] || 0) + (p.iso_id === ME_SYN ? (resMap[`${ME_FRESNO}|${p.report_month}`] || 0) : 0)) * 100) / 100;
-          return { ...p, computed_amount: computedAmount, body: buildEmailBody(p.iso_name, computedAmount, p.report_month, p.due_date) };
+          const nm = p.iso_id === ME_SYN && !resMap[`${ME_FRESNO}|${p.report_month}`] ? "MerchantE Synovous" : p.iso_name;
+          return { ...p, iso_name: nm, computed_amount: computedAmount, body: buildEmailBody(nm, computedAmount, p.report_month, p.due_date) };
         });
       }
       // Zero / negative amounts owe nothing, so they never appear on Outreach
