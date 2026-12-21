@@ -91,7 +91,8 @@ const SummaryUpdatesPage = () => {
   // MerchantE Fresno + Synovous are paid together in one deposit, so they are tracked as a single combined row (same as the Payments page)
   const mergeMerchantE = (isoList, residuals, payments, updates) => {
     const f = isoList.find(i => i.name === "MerchantE Fresno"), sy = isoList.find(i => i.name === "MerchantE Synovous");
-    if (!f || !sy) return { isoList, residuals, payments, updates };
+    const fHas = !!f && (residuals.some(r => r.iso_id === f.id && Math.abs(Number(r.paydiversenet) || 0) > 0.005) || payments.some(p => p.iso_id === f.id && ((Number(p.expected_amount) || 0) !== 0 || (Number(p.received_amount) || 0) !== 0)));
+    if (!f || !sy || !fHas) return { isoList, residuals, payments, updates };
     const toSy = (x) => x.iso_id === f.id ? { ...x, iso_id: sy.id } : x;
     const fp = payments.filter(p => p.iso_id === f.id), sp = payments.filter(p => p.iso_id === sy.id), both = [...sp, ...fp];
     const host = both.find(p => p.received_amount != null) || both.find(p => parseExpDate(p.notes)) || both[0];
